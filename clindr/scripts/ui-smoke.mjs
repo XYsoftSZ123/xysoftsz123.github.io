@@ -753,6 +753,94 @@ async function bedOpsFlow(cdp) {
   console.log("BEDOPS_ERRORS " + JSON.stringify(cdp.errors));
 }
 
+async function v3Flow(cdp) {
+  logStep("v3: GI variceal bleed");
+  await cdp.waitFor("document.querySelector('.game')");
+  console.log("GI_PATIENT", await text(cdp, ".patient-name"), "| CLOCK", await text(cdp, ".clock-time"), "| DEPT", await text(cdp, ".topbar-brand .brand-sub"));
+  await cdp.click('[data-act="receive"]');
+  await cdp.waitFor("document.querySelector('.action-grid')");
+  for (const id of ["fluids", "octreotide", "ceftriaxone_iv", "type_screen", "cbc_crp", "coagulation", "endoscopy_consult", "consult_senior"]) {
+    const sel = '[data-act="perform"][data-action-id="' + id + '"]';
+    if (await has(cdp, sel)) { await cdp.click(sel); await sleep(70); }
+  }
+  await cdp.click('[data-act="advance-10"]');
+  await cdp.click('[data-act="advance-10"]');
+  await cdp.click('[data-act="perform"][data-action-id="to_icu"]');
+  await cdp.waitFor("document.querySelector('.outcome-card')");
+  console.log("GI_OUTCOME", await text(cdp, ".outcome-title"));
+
+  logStep("v3: general surgery appendectomy");
+  await cdp.send("Page.navigate", { url: BASE_URL + "/?dept=general_surgery&seed=1&cases=surg_append_1&autostart=1" });
+  await sleep(700);
+  await cdp.waitFor("document.querySelector('.game')");
+  await cdp.click('[data-act="receive"]');
+  await cdp.waitFor("document.querySelector('.action-grid')");
+  for (const id of ["npo", "fluids", "analgesia", "antibiotics_broad", "abdominal_ultrasound", "cbc_crp", "surgical_consult"]) {
+    const sel = '[data-act="perform"][data-action-id="' + id + '"]';
+    if (await has(cdp, sel)) { await cdp.click(sel); await sleep(70); }
+  }
+  await cdp.click('[data-act="advance-10"]');
+  await cdp.click('[data-act="perform"][data-action-id="appendectomy"]');
+  await cdp.click('[data-act="perform"][data-action-id="to_ward"]');
+  await cdp.waitFor("document.querySelector('.outcome-card')");
+  console.log("SURG_OUTCOME", await text(cdp, ".outcome-title"));
+
+  logStep("v3: infectious meningitis");
+  await cdp.send("Page.navigate", { url: BASE_URL + "/?dept=infectious&seed=1&cases=inf_meningitis_1&autostart=1" });
+  await sleep(700);
+  await cdp.waitFor("document.querySelector('.game')");
+  console.log("INF_PATIENT", await text(cdp, ".patient-name"), "| CLOCK", await text(cdp, ".clock-time"), "| DEPT", await text(cdp, ".topbar-brand .brand-sub"));
+  await cdp.click('[data-act="receive"]');
+  await cdp.waitFor("document.querySelector('.action-grid')");
+  for (const id of ["isolation", "blood_culture", "dexamethasone_iv", "antibiotics_meningitis", "lumbar_puncture", "fluids", "oxygen"]) {
+    const sel = '[data-act="perform"][data-action-id="' + id + '"]';
+    if (await has(cdp, sel)) { await cdp.click(sel); await sleep(70); }
+  }
+  await cdp.click('[data-act="perform"][data-action-id="to_icu"]');
+  await cdp.waitFor("document.querySelector('.outcome-card')");
+  console.log("INF_OUTCOME", await text(cdp, ".outcome-title"));
+
+  logStep("v3: PCCM severe pneumonia with intubation");
+  await cdp.send("Page.navigate", { url: BASE_URL + "/?dept=pccm&seed=1&cases=pccm_severe_pneumonia_1&autostart=1" });
+  await sleep(700);
+  await cdp.waitFor("document.querySelector('.game')");
+  console.log("PCCM_PATIENT", await text(cdp, ".patient-name"), "| CLOCK", await text(cdp, ".clock-time"), "| ICU", await text(cdp, ".bed-zone[data-zone='icu'] .bed-zone-name"));
+  await cdp.click('[data-act="receive"]');
+  await cdp.waitFor("document.querySelector('.action-grid')");
+  for (const id of ["blood_culture", "blood_gas", "fluids", "antibiotics_broad", "vasopressor", "oxygen", "cxr", "procalcitonin"]) {
+    const sel = '[data-act="perform"][data-action-id="' + id + '"]';
+    if (await has(cdp, sel)) { await cdp.click(sel); await sleep(70); }
+  }
+  await cdp.click('[data-act="advance-10"]');
+  await cdp.click('[data-act="advance-10"]');
+  await cdp.click('[data-act="select-tab"][data-tab="reports"]');
+  await cdp.waitFor("document.querySelector('.report-visual-card')");
+  console.log("PCCM_VISUALS", await cdp.evaluate("Array.from(document.querySelectorAll('.report-visual-card h4')).map(e => e.innerText).join(' | ')"));
+  await cdp.screenshot("18-pccm-reports.png");
+  await cdp.click('[data-act="select-tab"][data-tab="orders"]');
+  await cdp.waitFor("document.querySelector('.action-grid')");
+  await cdp.click('[data-act="perform"][data-action-id="intubation_ventilation"]');
+  await cdp.click('[data-act="perform"][data-action-id="consult_senior"]');
+  await cdp.click('[data-act="perform"][data-action-id="to_icu"]');
+  await cdp.waitFor("document.querySelector('.outcome-card')");
+  console.log("PCCM_OUTCOME", await text(cdp, ".outcome-title"));
+  console.log("V3_ERRORS " + JSON.stringify(cdp.errors));
+}
+
+async function poolFlow(cdp) {
+  logStep("pool: new case with case-level history/exam override");
+  await cdp.waitFor("document.querySelector('.game')");
+  console.log("POOL_PATIENT", await text(cdp, ".patient-name"), "| CLOCK", await text(cdp, ".clock-time"));
+  await cdp.click('[data-act="receive"]');
+  await cdp.waitFor("document.querySelector('.action-grid')");
+  await cdp.click('[data-act="select-tab"][data-tab="overview"]');
+  await cdp.waitFor("document.querySelector('.clue-text')");
+  const overview = await text(cdp, ".clue-grid");
+  console.log("POOL_OVERRIDE", overview.includes("胰岛素泵"), overview.includes("烂苹果味"));
+  if (!overview.includes("胰岛素泵") || !overview.includes("烂苹果味")) throw new Error("case-level history/exam override not rendered");
+  console.log("POOL_ERRORS " + JSON.stringify(cdp.errors));
+}
+
 async function main() {
   const edge = spawn(
     EDGE_PATH,
@@ -790,6 +878,14 @@ async function main() {
       await cdp.send("Page.navigate", { url: BASE_URL + "/?dept=emergency&seed=1&cases=p2&autostart=1" });
       await sleep(700);
     }
+    if (MODE === "v3") {
+      await cdp.send("Page.navigate", { url: BASE_URL + "/?dept=gastroenterology&seed=1&cases=gi_variceal_1&autostart=1" });
+      await sleep(700);
+    }
+    if (MODE === "pool") {
+      await cdp.send("Page.navigate", { url: BASE_URL + "/?dept=emergency&seed=1&cases=er_dka_2&autostart=1" });
+      await sleep(700);
+    }
     if (MODE === "basic") {
       await basicFlow(cdp);
     } else if (MODE === "audit") {
@@ -806,6 +902,10 @@ async function main() {
       await respFlow(cdp);
     } else if (MODE === "bedops") {
       await bedOpsFlow(cdp);
+    } else if (MODE === "v3") {
+      await v3Flow(cdp);
+    } else if (MODE === "pool") {
+      await poolFlow(cdp);
     } else {
       throw new Error("Unknown mode: " + MODE);
     }

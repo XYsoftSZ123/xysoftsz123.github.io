@@ -203,11 +203,31 @@
     return Object.keys(D.DEPARTMENTS).map(function (id) { return D.DEPARTMENTS[id]; }).sort(function (a, b) { return a.order - b.order; });
   }
 
+  function dataTotals() {
+    const depts = DATA_DEPARTMENTS();
+    const diseaseSet = {};
+    let pool = 0;
+    let perRun = 0;
+    depts.forEach(function (dept) {
+      pool += dept.casePool.length;
+      perRun += dept.casesPerShift.reduce(function (a, b) { return a + b; }, 0);
+      dept.casePool.forEach(function (c) { diseaseSet[c.disease] = true; });
+    });
+    return {
+      departments: depts.length,
+      diseases: Object.keys(diseaseSet).length,
+      actions: Object.keys(D.ACTIONS).length,
+      pool: pool,
+      perRun: perRun
+    };
+  }
+
   function landingHTML() {
     const hasSave = !!(savedGame && savedGame.sim);
     const ended = hasSave && savedGame.sim.ended;
     const savedDept = hasSave ? ER.getDepartment(savedGame.sim) : null;
     const continueLabel = hasSave ? (ended ? "查看上次复盘 · " + savedDept.shortName : "继续上次演练 · " + savedDept.shortName) : "";
+    const totals = dataTotals();
     return (
       '<div class="landing">' +
         '<header class="landing-nav">' +
@@ -223,14 +243,14 @@
         '<main class="landing-hero">' +
           '<section class="hero-copy">' +
             '<div class="kicker"><span class="kicker-line"></span> 医生模拟器 · 多科室教学演练</div>' +
-            '<h1 class="hero-title"><span>三个科室，</span><em>开始值班。</em></h1>' +
+            '<h1 class="hero-title"><span>七个科室，</span><em>开始值班。</em></h1>' +
             '<p class="hero-lead">从急诊到呼吸、心内，每个科室都是一次完整的 24 小时值班：分诊、床位、检查、处置、交班与复盘。病例每轮随机刷新，检查报告可以点开看图像。</p>' +
             '<div class="hero-actions">' +
               '<button type="button" class="btn btn-primary btn-large" data-act="scroll-departments" data-focus-key="landing-primary"><span>选择科室，开始值班</span>' + icon("arrow") + "</button>" +
               (hasSave ? '<button type="button" class="btn btn-secondary btn-large" data-act="continue-saved">' + icon("play") + " " + continueLabel + "</button>" : "") +
               '<button type="button" class="btn btn-text" data-act="open-help">先看怎么玩 ' + icon("chevron") + "</button>" +
             "</div>" +
-            '<div class="hero-meta"><span>3 个科室</span><span>18 个病种</span><span>每轮随机刷新</span><span>可视化检查报告</span></div>' +
+            '<div class="hero-meta"><span>' + totals.departments + ' 个科室</span><span>' + totals.diseases + ' 个病种</span><span>' + totals.actions + ' 项处置</span><span>每轮随机刷新</span></div>' +
           "</section>" +
           '<section class="hero-board" aria-label="值班台预览">' +
             '<div class="board-card board-clock">' +
@@ -262,11 +282,11 @@
           '<div class="department-grid">' + departmentCardsHTML() + "</div>" +
         "</section>" +
         '<section class="landing-features" aria-label="演练特色">' +
-          '<article class="feature-card"><div class="feature-index">01 / DEPARTMENTS</div><h3>三个科室</h3><p>急诊科、呼吸内科、心内科共用同一套时间、床位、患者与带教内核；床位名称和容量按科室配置，EICU / RICU / CCU 各不相同。</p></article>' +
-          '<article class="feature-card"><div class="feature-index">02 / RANDOM</div><h3>每轮随机刷新</h3><p>急诊 14 例病例池每轮抽 8 位，呼吸 9 例抽 6 位，心内 13 例抽 6 位。病种组合、患者和到达时间都会变化；也可随时刷新。</p></article>' +
+          '<article class="feature-card"><div class="feature-index">01 / DEPARTMENTS</div><h3>七个科室</h3><p>急诊、呼吸、心内、消化、普外、感染和 PCCM 共用同一套时间、床位、患者与带教内核；EICU / RICU / CCU / SICU / 消化ICU / 感染ICU 各不相同。</p></article>' +
+          '<article class="feature-card"><div class="feature-index">02 / RANDOM</div><h3>每轮随机刷新</h3><p>' + totals.pool + ' 例病例池，每轮抽取 ' + totals.perRun + ' 位：急诊 8 位、PCCM 9 位，其余科室各 6 位。病种组合、患者和到达时间都会变化；也可随时刷新。</p></article>' +
           '<article class="feature-card"><div class="feature-index">03 / REPORTS</div><h3>看得见的检查</h3><p>检查报告单独成区：检验有结构化数值，心电图、胸片、CTPA、超声和峰流速图可以点开查看可视化报告。</p></article>' +
         "</section>" +
-        '<footer class="landing-footer"><span>仅供教学演练 · 不构成临床诊疗建议 · 病例、生命体征、影像与时间轴均为虚构简化数据</span><span>CLINICAL DUTY ROOM · v0.2</span></footer>' +
+        '<footer class="landing-footer"><span>仅供教学演练 · 不构成临床诊疗建议 · 病例、生命体征、影像与时间轴均为虚构简化数据</span><span>CLINICAL DUTY ROOM · v0.3.1</span></footer>' +
       "</div>"
     );
   }
@@ -672,8 +692,8 @@
       (final ? outcomeCardHTML(p, true) : "") +
       diagnosisLineHTML(p) +
       '<div class="clue-grid">' +
-        '<div class="clue-card"><p class="clue-label">' + icon("stethoscope") + '主诉与现病史</p><p class="clue-text">' + esc(disease.history) + "</p></div>" +
-        '<div class="clue-card"><p class="clue-label">' + icon("shield") + '过敏史</p><p class="clue-text">' + esc(disease.allergy) + '</p><p class="clue-label" style="margin-top:10px">' + icon("heart") + '查体</p><p class="clue-text">' + esc(disease.exam) + "</p></div>" +
+        '<div class="clue-card"><p class="clue-label">' + icon("stethoscope") + '主诉与现病史</p><p class="clue-text">' + esc(p.history || disease.history) + "</p></div>" +
+        '<div class="clue-card"><p class="clue-label">' + icon("shield") + '过敏史</p><p class="clue-text">' + esc(p.allergy || disease.allergy) + '</p><p class="clue-label" style="margin-top:10px">' + icon("heart") + '查体</p><p class="clue-text">' + esc(p.exam || disease.exam) + "</p></div>" +
       "</div>" +
       reportSummaryBoxHTML(p)
     );
@@ -916,6 +936,7 @@
 
   function helpModalHTML() {
     const inGame = ui.screen === "game";
+    const totals = dataTotals();
     return (
       '<div class="modal-backdrop" data-act="backdrop-close">' +
         '<div class="modal modal-help" role="dialog" aria-modal="true" aria-labelledby="modalTitle">' +
@@ -924,13 +945,14 @@
           '<h2 id="modalTitle">把规则先讲清楚，<br>再上值班。</h2>' +
           '<p class="modal-lead">这是一个可以重来的教学演练，不是知识测验。你可以点错、可以回头看机制；重要的是理解为什么这样处置、为什么是这个顺序。</p>' +
           '<div class="help-steps">' +
-            '<div class="help-step"><b>01 / 选科室</b><h3>三个科室，同一套规则</h3><p>急诊科、呼吸内科、心内科各自配置床位、病例池和带教路径；从封面选择科室开始。</p></div>' +
+            '<div class="help-step"><b>01 / 选科室</b><h3>七个科室，同一套规则</h3><p>急诊、呼吸、心内、消化、普外、感染和 PCCM 各自配置床位、病例池和带教路径；从封面选择科室开始。</p></div>' +
             '<div class="help-step"><b>02 / 接诊与处置</b><h3>先看人，再看病</h3><p>从左侧队列或床位弹窗接诊。检查、药物、会诊和去向决定都在「检查与处置」中，一次点击执行。</p></div>' +
             '<div class="help-step"><b>03 / 时间与刷新</b><h3>病情不会等你</h3><p>每格 10 分钟；每轮随机抽取病例。顶部「刷新」或复盘里的“随机再来一轮”会重新抽取患者。</p></div>' +
           "</div>" +
           '<div class="help-block"><h3>这个模型有什么</h3><ul class="help-list">' +
-            "<li><strong>3 个科室：</strong>急诊科（EICU）、呼吸内科（RICU）、心内科（CCU）；共 18 个病种、59 个处置项。全部为虚构教学病例。</li>" +
-            "<li><strong>每轮随机：</strong>急诊 14 例病例池抽 8 位，呼吸 9 例抽 6 位，心内 13 例抽 6 位；病种组合、患者和到达时间都会变化。</li>" +
+            "<li><strong>" + totals.departments + " 个科室：</strong>急诊（EICU）、呼吸（RICU）、心内（CCU）、消化（消化ICU）、普外（SICU）、感染（感染ICU）和呼吸与危重症医学科（RICU 4 床）；共 " + totals.diseases + " 个病种、" + totals.actions + " 个处置项。全部为虚构教学病例。</li>" +
+            "<li><strong>每轮随机：</strong>" + totals.pool + " 例病例池，每轮抽取 " + totals.perRun + " 位（急诊 8、PCCM 9、其余 6）；病种组合、患者和到达时间都会变化。</li>" +
+            "<li><strong>高难 PCCM：</strong>9 位患者、4 张 RICU 床位、机械通气、俯卧位、支气管镜、支气管动脉栓塞、系统溶栓和 ECMO 会诊；适合完成基础科室后挑战。</li>" +
             "<li><strong>床位可操作：</strong>点击床位看板打开预览：查看患者、同区域换床、按医嘱转区/收治、留观后办理出院；诊室空床可直接接诊候诊患者。</li>" +
             "<li><strong>报告单列：</strong>「检查报告」标签页分为图像/功能报告与检验/文字报告；心电图、胸片、CTPA、超声和峰流速图可点开放大。</li>" +
             "<li><strong>3 个班次：</strong>早班 08:00–16:00、晚班 16:00–00:00、夜班 00:00–08:00；交班时自动生成小结。</li>" +

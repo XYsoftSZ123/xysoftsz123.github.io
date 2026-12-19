@@ -50,21 +50,36 @@ function solveCase(deptId, caseDef) {
   return { state, p, debrief: ER.getDebrief(state) };
 }
 
-test("科室配置：三个科室、病例池、床位和 ICU 名称", () => {
+test("科室配置：七个科室、病例池、床位和 ICU 名称", () => {
   const depts = DATA.DEPARTMENTS;
-  assert.deepEqual(Object.keys(depts), ["emergency", "respiratory", "cardiology"]);
-  assert.equal(depts.emergency.casePool.length, 14);
-  assert.equal(depts.respiratory.casePool.length, 9);
-  assert.equal(depts.cardiology.casePool.length, 13);
+  assert.deepEqual(Object.keys(depts), ["emergency", "respiratory", "cardiology", "gastroenterology", "general_surgery", "infectious", "pccm"]);
+  assert.equal(depts.emergency.casePool.length, 22);
+  assert.equal(depts.respiratory.casePool.length, 16);
+  assert.equal(depts.cardiology.casePool.length, 20);
+  assert.equal(depts.gastroenterology.casePool.length, 18);
+  assert.equal(depts.general_surgery.casePool.length, 18);
+  assert.equal(depts.infectious.casePool.length, 18);
+  assert.equal(depts.pccm.casePool.length, 18);
   assert.deepEqual(depts.emergency.casesPerShift, [3, 3, 2]);
   assert.deepEqual(depts.respiratory.casesPerShift, [2, 2, 2]);
   assert.deepEqual(depts.cardiology.casesPerShift, [2, 2, 2]);
+  assert.deepEqual(depts.gastroenterology.casesPerShift, [2, 2, 2]);
+  assert.deepEqual(depts.general_surgery.casesPerShift, [2, 2, 2]);
+  assert.deepEqual(depts.infectious.casesPerShift, [2, 2, 2]);
+  assert.deepEqual(depts.pccm.casesPerShift, [3, 3, 3]);
   assert.equal(depts.emergency.zones.icu.name, "EICU");
   assert.equal(depts.respiratory.zones.icu.name, "RICU");
   assert.equal(depts.cardiology.zones.icu.name, "CCU");
+  assert.equal(depts.gastroenterology.zones.icu.name, "消化ICU");
+  assert.equal(depts.general_surgery.zones.icu.name, "SICU");
+  assert.equal(depts.infectious.zones.icu.name, "感染ICU");
+  assert.equal(depts.pccm.zones.icu.name, "RICU");
+  assert.equal(depts.pccm.zones.icu.capacity, 4);
+  assert.equal(depts.pccm.difficulty, "高难");
   assert.equal(depts.respiratory.zones.clinic.capacity, 2);
   assert.equal(depts.cardiology.zones.observation.name, "胸痛留观");
   for (const dept of Object.values(depts)) {
+    assert.equal(new Set(dept.casePool.map((c) => c.id)).size, dept.casePool.length, "case ids unique in " + dept.id);
     for (const c of dept.casePool) {
       assert.ok(DATA.DISEASES[c.disease], "missing disease " + c.disease);
       assert.ok(c.id && c.name && c.complaint, "case metadata incomplete");
@@ -80,8 +95,14 @@ test("科室配置：三个科室、病例池、床位和 ICU 名称", () => {
       }
     }
   }
-  assert.equal(Object.keys(DATA.ACTIONS).length, 59);
-  assert.equal(Object.keys(DATA.DISEASES).length, 18);
+  assert.equal(Object.keys(DATA.ACTIONS).length, 104);
+  assert.equal(Object.keys(DATA.DISEASES).length, 40);
+  assert.equal(Object.values(depts).reduce((sum, d) => sum + d.casePool.length, 0), 130);
+  const dkaState = ER.createState({ departmentId: "emergency", seed: 1, caseIds: ["er_dka_2"] });
+  advanceTo(dkaState, dkaState.cases[0].arrival);
+  assert.equal(ER.receivePatient(dkaState, "er_dka_2").ok, true);
+  assert.match(ER.getPatient(dkaState, "er_dka_2").history, /胰岛素泵/);
+  assert.match(ER.getPatient(dkaState, "er_dka_2").exam, /烂苹果味/);
 });
 
 test("随机刷新：每轮抽取数量、班次分布、紧急病例与到达时间", () => {
@@ -112,7 +133,7 @@ test("随机刷新：每轮抽取数量、班次分布、紧急病例与到达�
   assert.notDeepEqual(a.cases, c.cases, "different seeds should differ");
 });
 
-test("全部 18 个病种都能在各自科室完成核心处置并进入终态", () => {
+test("全部 40 个病种都能在各自科室完成核心处置并进入终态", () => {
   for (const dept of Object.values(DATA.DEPARTMENTS)) {
     const seen = new Set();
     for (const caseDef of dept.casePool) {
@@ -137,6 +158,10 @@ test("科室专属 ICU 名称和去向标签会进入处置反馈与结局", () 
   const card = DATA.DEPARTMENTS.cardiology;
   assert.equal(card.actionLabels.to_icu, "转 CCU 监护");
   assert.equal(card.actionLabels.to_ward, "收入心内科病房");
+  assert.equal(DATA.DEPARTMENTS.gastroenterology.actionLabels.to_icu, "转消化ICU");
+  assert.equal(DATA.DEPARTMENTS.general_surgery.actionLabels.to_icu, "转 SICU");
+  assert.equal(DATA.DEPARTMENTS.infectious.actionLabels.to_icu, "转感染ICU");
+  assert.equal(DATA.DEPARTMENTS.pccm.actionLabels.to_icu, "转 RICU");
 });
 
 test("床位的同区域换床、占用拦截和跨区域拦截", () => {
@@ -182,4 +207,30 @@ test("报告可视化：关键结果带 visual 字段，生成器可输出 SVG",
   assert.ok(ecg);
   assert.equal(ecg.result.visual, "ecg-stemi");
   assert.ok(ecg.result.visualTitle.includes("STEMI"));
+});
+
+test("特色操作与高难 PCCM 配置", () => {
+  const pccm = DATA.DEPARTMENTS.pccm;
+  assert.equal(pccm.difficulty, "高难");
+  assert.equal(pccm.zones.icu.name, "RICU");
+  assert.equal(pccm.zones.icu.capacity, 4);
+  assert.equal(pccm.casePool.length, 18);
+  assert.deepEqual(pccm.casesPerShift, [3, 3, 3]);
+  const specialtyActions = [
+    "intubation_ventilation", "prone_position", "bronchoscopy", "bronchial_artery_embolization",
+    "systemic_thrombolysis", "ecmo_consult", "appendectomy", "cholecystectomy", "exploratory_laparotomy",
+    "incision_drainage", "octreotide", "paracentesis", "lumbar_puncture", "isolation", "oseltamivir", "anti_tb"
+  ];
+  const used = new Set();
+  for (const dept of Object.values(DATA.DEPARTMENTS)) {
+    for (const c of dept.casePool) {
+      for (const actionId of Object.keys(DATA.DISEASES[c.disease].plan)) used.add(actionId);
+    }
+  }
+  for (const id of specialtyActions) {
+    assert.ok(DATA.ACTIONS[id], "missing specialty action " + id);
+    assert.ok(DATA.ACTIONS[id].mechanism.length > 10, "mechanism too short " + id);
+    assert.ok(used.has(id), "specialty action not used in any plan: " + id);
+  }
+  assert.equal(VISUALS.kinds.length, 20);
 });

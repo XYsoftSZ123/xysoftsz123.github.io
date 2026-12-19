@@ -162,6 +162,15 @@
       finding = "双肺门蝶翼状渗出 · 心影增大";
     } else if (kind === "cxr-copd") {
       finding = "肺过度充气 · 膈肌低平";
+    } else if (kind === "cxr-tb") {
+      inner += '<ellipse cx="238" cy="176" rx="62" ry="52" fill="url(#' + uid + 'Opacity)"/><circle cx="248" cy="170" r="20" fill="#0c2021" stroke="#e5eee8" stroke-width="3" opacity="0.9"/><ellipse cx="210" cy="250" rx="34" ry="26" fill="url(#' + uid + 'Opacity)" opacity="0.7"/>';
+      finding = "右上肺斑片、结节及空洞影";
+    } else if (kind === "cxr-viral") {
+      inner += '<ellipse cx="236" cy="226" rx="74" ry="86" fill="url(#' + uid + 'Opacity)" opacity="0.72"/><ellipse cx="484" cy="226" rx="74" ry="86" fill="url(#' + uid + 'Opacity)" opacity="0.72"/><ellipse cx="250" cy="312" rx="58" ry="36" fill="url(#' + uid + 'Opacity)" opacity="0.6"/><ellipse cx="470" cy="312" rx="58" ry="36" fill="url(#' + uid + 'Opacity)" opacity="0.6"/>';
+      finding = "双肺弥漫性磨玻璃 / 间质渗出";
+    } else if (kind === "cxr-ards") {
+      inner += '<ellipse cx="238" cy="222" rx="88" ry="102" fill="url(#' + uid + 'Opacity)" opacity="0.92"/><ellipse cx="482" cy="222" rx="88" ry="102" fill="url(#' + uid + 'Opacity)" opacity="0.92"/><ellipse cx="238" cy="320" rx="74" ry="50" fill="url(#' + uid + 'Opacity)" opacity="0.82"/><ellipse cx="482" cy="320" rx="74" ry="50" fill="url(#' + uid + 'Opacity)" opacity="0.82"/>';
+      finding = "双肺弥漫性渗出 · 白肺样改变";
     }
     inner += '<text x="58" y="70" font-family="' + FONT + '" font-size="20" font-weight="700" fill="#d8e5df" opacity="0.7">R</text>';
     inner += '<text x="650" y="70" font-family="' + FONT + '" font-size="20" font-weight="700" fill="#d8e5df" opacity="0.7">L</text>';
@@ -214,6 +223,7 @@
     const w = 720, h = 460;
     const low = kind === "echo-low-ef";
     const smallEffusion = kind === "echo-small-effusion";
+    const vegetation = kind === "echo-vegetation";
     let inner = '<defs><radialGradient id="' + uid + 'Fan" cx="50%" cy="10%" r="85%"><stop offset="0%" stop-color="#284747"/><stop offset="100%" stop-color="#0c2324"/></radialGradient><clipPath id="' + uid + 'Sector"><path d="M360 426 L120 120 Q360 24 600 120 Z"/></clipPath></defs><rect width="' + w + '" height="' + h + '" fill="#061415"/>';
     inner += '<g clip-path="url(#' + uid + 'Sector)"><rect x="80" y="20" width="560" height="420" fill="url(#' + uid + 'Fan)"/>';
     for (let i = 0; i < 10; i += 1) inner += '<path d="M360 426 L' + (90 + i * 62) + ' 80" stroke="#3c6060" stroke-width="0.8" opacity="0.5"/>';
@@ -222,9 +232,12 @@
     const scale = low ? 0.84 : 1;
     inner += '<g transform="translate(360 250) scale(' + scale + ') translate(-360 -250)"><ellipse cx="350" cy="248" rx="116" ry="78" fill="#73857f" opacity="0.88"/><ellipse cx="350" cy="248" rx="86" ry="52" fill="#152e2e" opacity="0.95"/><path d="M286 236 Q348 194 418 238" fill="none" stroke="#e7b866" stroke-width="3" opacity="0.7"/></g>';
     if (smallEffusion) inner += '<path d="M220 300 Q360 354 500 300 Q460 360 360 364 Q260 360 220 300 Z" fill="#071617" stroke="#d5e3dd" stroke-width="2" opacity="0.9"/>';
+    if (vegetation) {
+      inner += '<circle cx="385" cy="214" r="10" fill="#f0c16d" stroke="#fff3d1" stroke-width="2"/><circle cx="401" cy="229" r="7" fill="#f0c16d" stroke="#fff3d1" stroke-width="2"/><path d="M388 214 L414 238" stroke="#ffd58a" stroke-width="2" stroke-dasharray="3 3"/>';
+    }
     inner += '</g>';
-    inner += '<text x="34" y="44" font-family="' + FONT + '" font-size="13" fill="#e8b865">' + (low ? "LVEF 32% · 左室扩大 · 弥漫性运动减弱" : smallEffusion ? "少量心包积液 · 未见填塞" : "LVEF 52% · 左房扩大") + "</text>";
-    inner += '<text x="360" y="418" text-anchor="middle" font-family="' + FONT + '" font-size="12" fill="#cfe4dd">' + (low ? "LVEF 32%" : smallEffusion ? "心包积液" : "LVEF 52%") + "</text>";
+    inner += '<text x="34" y="44" font-family="' + FONT + '" font-size="13" fill="#e8b865">' + (vegetation ? "主动脉瓣赘生物 12 mm · 重度反流" : low ? "LVEF 32% · 左室扩大 · 弥漫性运动减弱" : smallEffusion ? "少量心包积液 · 未见填塞" : "LVEF 52% · 左房扩大") + "</text>";
+    inner += '<text x="360" y="418" text-anchor="middle" font-family="' + FONT + '" font-size="12" fill="#cfe4dd">' + (vegetation ? "主动脉瓣赘生物" : low ? "LVEF 32%" : smallEffusion ? "心包积液" : "LVEF 52%") + "</text>";
     inner += caption(w, h, "床旁超声心动图 · 教学示意图（非真实影像）");
     return svgWrap(w, h, inner, title || "超声心动图示意图");
   }
@@ -286,6 +299,9 @@
       case "cxr-pneumothorax":
       case "cxr-edema":
       case "cxr-copd":
+      case "cxr-tb":
+      case "cxr-viral":
+      case "cxr-ards":
         return renderCXR(kind, title);
       case "ct-head-normal":
         return renderCTHead(title);
@@ -294,6 +310,7 @@
       case "echo-low-ef":
       case "echo-preserved":
       case "echo-small-effusion":
+      case "echo-vegetation":
         return renderEcho(kind, title);
       case "ultrasound-effusion":
         return renderUltrasoundEffusion(title);
@@ -306,6 +323,6 @@
 
   return {
     render: render,
-    kinds: ["ecg-stemi", "ecg-nstemi", "ecg-af", "ecg-pericarditis", "cxr-pneumonia", "cxr-effusion", "cxr-pneumothorax", "cxr-edema", "cxr-copd", "ct-head-normal", "ctpa-pe", "echo-low-ef", "echo-preserved", "echo-small-effusion", "ultrasound-effusion", "peak-flow"]
+    kinds: ["ecg-stemi", "ecg-nstemi", "ecg-af", "ecg-pericarditis", "cxr-pneumonia", "cxr-effusion", "cxr-pneumothorax", "cxr-edema", "cxr-copd", "cxr-tb", "cxr-viral", "cxr-ards", "ct-head-normal", "ctpa-pe", "echo-low-ef", "echo-preserved", "echo-small-effusion", "echo-vegetation", "ultrasound-effusion", "peak-flow"]
   };
 });

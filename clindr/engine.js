@@ -3,6 +3,8 @@
   if (typeof module === "object" && module.exports) {
     DATA = require("./data.js");
     require("./departments.js");
+    require("./specialties.js");
+    require("./case-pools.js");
   } else {
     DATA = root.ERData;
   }
@@ -335,6 +337,9 @@
       triage: def.triage,
       arrival: def.arrival,
       complaint: def.complaint,
+      history: def.history || disease.history,
+      allergy: def.allergy || disease.allergy,
+      exam: def.exam || disease.exam,
       status: "waiting",
       location: "waiting",
       bed: null,
@@ -572,7 +577,8 @@
       p.status = "admitted";
       p.location = "icu";
       p.outcome = "admitted";
-      p.outcomeLabel = "收入 " + dept.zones.icu.name + " 继续监护";
+      const icuName = dept.zones.icu.name;
+      p.outcomeLabel = /^[A-Za-z]/.test(icuName) ? "收入 " + icuName + " 继续监护" : "收入" + icuName + "继续监护";
     } else if (actionId === "to_ward") {
       p.status = "admitted";
       p.location = "ward";

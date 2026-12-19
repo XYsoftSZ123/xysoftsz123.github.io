@@ -1,8 +1,8 @@
 {
   "name": "er-first-shift",
-  "version": "0.2.0",
+  "version": "0.3.1",
   "private": true,
-  "description": "临床值班室：多科室、随机病例、可交互床位与可视化检查报告的医生模拟器教学演练",
+  "description": "临床值班室：七个科室、随机病例、特色操作、可交互床位与可视化检查报告的医生模拟器教学演练",
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test tests/*.test.cjs"
